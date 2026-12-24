@@ -1,0 +1,131 @@
+.loginShell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  color: #edf4ff;
+  background:
+    radial-gradient(
+      circle at 50% 0,
+      rgba(41, 82, 154, 0.72) 0,
+      transparent 40%
+    ),
+    #060b15;
+}
+.loginCard {
+  width: min(100%, 420px);
+  min-width: 0;
+  padding: 42px clamp(22px, 6vw, 38px) 36px;
+  border: 1px solid #4c68946b;
+  border-radius: 24px;
+  background: #0d1423f5;
+  box-shadow: 0 28px 80px #0007;
+}
+.loginCard img {
+  display: block;
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  margin: 0 auto 14px;
+}
+.loginCard > span {
+  display: block;
+  text-align: center;
+  color: #609fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+}
+.loginCard h1 {
+  margin: 20px 0 10px;
+  text-align: center;
+  font-size: clamp(23px, 6vw, 30px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.loginCard p {
+  margin: 0 0 30px;
+  text-align: center;
+  color: #a6b9da;
+  font-size: 15px;
+  line-height: 1.55;
+}
+form.authForm {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+}
+.dialog .authForm {
+  margin-top: 20px;
+}
+.authForm .credential label {
+  margin: 0 0 9px;
+  color: #d8e4fb;
+  font-size: 13px;
+  font-weight: 600;
+}
+.credential > div {
+  position: relative;
+}
+.credential input {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #31476f;
+  border-radius: 13px;
+  background: #0a101b;
+  padding: 12px 44px 12px 14px;
+  color: #f5f8ff;
+  font: inherit;
+}
+.credential input:focus {
+  border-color: #619ff9;
+  box-shadow: 0 0 0 3px #2f75dd35;
+}
+.credential button {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  color: #9ab0d1;
+}
+.authForm [role='alert'] {
+  min-height: 16px;
+  font-size: 13px;
+  color: #ff99a6;
+  text-align: center;
+}
+.authForm .submitAuth {
+  width: 100%;
+  border-radius: 13px;
+  background: #2463c4;
+  color: white;
+  height: 48px;
+  font-weight: 750;
+  font-size: 15px;
+}
+.authForm .submitAuth:hover:not(:disabled) {
+  background: #2c71d9;
+}
+.userActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.dialog {
+  max-height: 90dvh;
+  overflow: auto;
+}
+.authForm .credential button {
+  background: transparent;
+  box-shadow: none;
+  color: #aec6ee;
+}
+.authForm .credential button:hover {
+  background: #203451;
+}

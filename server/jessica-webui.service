@@ -1,0 +1,18 @@
+[Unit]
+Description=Jessica WebUI for local Hermes profile jessica
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/jessica-webui
+Environment=JESSICA_BIND=100.86.5.3
+Environment=JESSICA_CLIENT=100.88.227.44
+Environment=PATH=/home/pc/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/jessica-webui/bin/node server/serve.mjs
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

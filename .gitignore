@@ -1,0 +1,22 @@
+node_modules/
+dist/
+*.log
+
+# Local assets and agent workspace
+/Avatar/
+/skills/
+/Login.png
+/outbox/
+/saved-images/
+/bin/
+/app.sha256
+/.hermes/
+/.jessica-webui/
+.env
+.env.*
+!.env.example
+auth.json
+*-initial.txt
+*.pem
+*.key
+__pycache__/
