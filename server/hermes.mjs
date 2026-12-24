@@ -1,5 +1,6 @@
 import { createAttachments } from './attachments.mjs'
 import { createAuth } from './auth.mjs'
+import { voiceRequest } from './voice.mjs'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { createInterface } from 'node:readline'
@@ -17,7 +18,7 @@ const skills =
 const validId = /^[A-Za-z0-9_-]{1,160}$/
 const offline =
   'Không kết nối được Jessica trên server 04. Kiểm tra Tailscale, SSH và Hermes.'
-function run({ text, id, reasoning = 'low' }, signal, direct, onDelta) {
+function run({ text, id, reasoning = 'low', language }, signal, direct, onDelta) {
   return new Promise((resolve, reject) => {
     const listing = text === undefined
     if (id && !validId.test(id)) return reject(new Error(offline))
@@ -112,7 +113,10 @@ function run({ text, id, reasoning = 'low' }, signal, direct, onDelta) {
         ),
       )
     })
-    proc.stdin.end(listing ? '' : '[Jessica WebUI]\n' + text)
+    const instruction = language === 'en'
+      ? 'For this turn, reply in English, even if previous turns were in Vietnamese.'
+      : 'Ở lượt này hãy trả lời bằng tiếng Việt, kể cả khi các lượt trước bằng tiếng Anh.'
+    proc.stdin.end(listing ? '' : '[Jessica WebUI]\n' + instruction + '\n' + text)
   })
 }
 
@@ -126,11 +130,12 @@ export function createHandler(direct = null) {
   let active = 0
   return async (req, res, next) => {
     const path = req.url
+    const voice = path.match(/^\/api\/jessica\/(stt|tts)$/)?.[1]
     const download = path.match(
       /^\/api\/jessica\/attachments\/([a-f0-9-]{36})$/,
     )
     if (
-      !download &&
+      !download && !voice &&
       !/^\/api\/jessica\/(login|logout|session|password|skills|chat)$/.test(
         path,
       )
@@ -164,12 +169,23 @@ export function createHandler(direct = null) {
       !allowed ||
       req.headers.origin !== (direct?.origin ?? 'http://' + host) ||
       req.method !== 'POST' ||
-      req.headers['content-type'] !== 'application/json' ||
+      req.headers['content-type'] !== (voice === 'stt' ? 'audio/wav' : 'application/json') ||
       req.headers['x-jessica'] !== 'webui'
     )
       return send(403, { error: 'Yêu cầu WebUI không hợp lệ.' })
     const controller = new AbortController()
     res.on('close', () => controller.abort())
+    if (voice) {
+      if (!(await auth(req, res, undefined, send))) return
+      if (active >= 3) return send(429, { error: 'Jessica đang bận.' })
+      active++
+      try {
+        await voiceRequest(voice, req, res, send, controller.signal, Boolean(direct))
+      } finally {
+        active--
+      }
+      return
+    }
     let body = ''
     try {
       req.setEncoding('utf8')
@@ -194,12 +210,16 @@ export function createHandler(direct = null) {
     if (active >= 3)
       return send(429, { error: 'Đang bận. Vui lòng thử lại sau.' })
     const listing = path.endsWith('/skills')
+    const language = req.headers['x-jessica-language'] ?? 'vi'
+    if (!['vi','en'].includes(language)) return send(400, { error: 'Ngôn ngữ không hợp lệ.' })
     const now = Date.now()
     for (const [key, s] of sessions)
       if (!s.busy && s.expires < now) sessions.delete(key)
     const token = body?.thread || randomUUID()
     const session = sessions.get(token)
     if (!listing) {
+      if (body?.mode !== undefined)
+        return send(400, { error: 'Hãy tải lại trang Jessica để cập nhật.' })
       if (
         body?.reasoning !== undefined &&
         !['low', 'high'].includes(body.reasoning)
@@ -238,7 +258,7 @@ export function createHandler(direct = null) {
       const data = await run(
         listing
           ? {}
-          : { text: body.text, id: session?.id, reasoning: body.reasoning },
+          : { text: body.text, id: session?.id, reasoning: body.reasoning, language },
         controller.signal,
         direct,
         streaming ? (text) => emit({ type: 'delta', text }) : undefined,

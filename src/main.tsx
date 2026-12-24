@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   AudioLines,
+  Mic,
+  Square,
   Download,
   Brain,
   Maximize,
@@ -10,7 +12,6 @@ import {
   UserRound,
   PersonStanding,
   RotateCcw,
-  MessageCircle,
   Trash2,
   SendHorizontal,
   Hand,
@@ -24,10 +25,13 @@ import {
   listSkills,
   type Skill,
   type AIProvider,
+  type Language,
   type Attachment,
 } from './provider'
 import '@fontsource-variable/plus-jakarta-sans'
 import './style.css'
+import { useVoice } from './voice'
+import { VoicePicker } from './VoicePicker'
 import { LoginGate, Logout, ChangePassword } from './Login'
 
 const motionLabels: Record<Motion, string> = {
@@ -45,10 +49,11 @@ const views = [
 const clock = () =>
   new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
 type Message = { me: boolean; text: string; time: string; files?: Attachment[] }
-const hello = (): Message[] => [
+const hello = (language: Language): Message[] => [
   {
     me: false,
-    text: 'Chào anh! Em là Jessica 👋\nHôm nay em có thể giúp gì cho anh?',
+    text: language === 'en' ? "Hi! I'm Jessica 👋\nHow can I help you today?" :
+      'Chào anh! Em là Jessica 👋\nHôm nay em có thể giúp gì cho anh?',
     time: clock(),
   },
 ]
@@ -70,14 +75,58 @@ function App({ provider }: { provider: AIProvider }) {
   const [panel, setPanel] = useState(''),
     [motion, setMotion] = useState<Motion>('idle'),
     [mood, setMood] = useState<Mood>('neutral')
-  const [messages, setMessages] = useState(hello),
+  const [language, setLanguage] = useState<Language>(() => {
+    try { return localStorage.getItem('jessica.language') === 'en' ? 'en' : 'vi' }
+    catch { return 'vi' }
+  })
+  const english = language === 'en'
+  const [messages, setMessages] = useState(() => hello(language)),
     [typing, setTyping] = useState(false),
     [partial, setPartial] = useState(''),
     [draft, setDraft] = useState(''),
     [deepReasoning, setDeepReasoning] = useState(false)
   const [skills, setSkills] = useState<Skill[]>([])
   const [notice, setNotice] = useState('')
-  const messageInput = useRef<HTMLInputElement>(null)
+  const messageInput = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const field = messageInput.current!
+    field.style.height = 'auto'
+    field.style.height = field.scrollHeight + 'px'
+  }, [draft])
+  useLayoutEffect(() => {
+    const field = messageInput.current!
+    const observer = new ResizeObserver(() => {
+      field.style.height = 'auto'
+      field.style.height = field.scrollHeight + 'px'
+    })
+    observer.observe(field.closest('.chat')!)
+    return () => observer.disconnect()
+  }, [])
+  useEffect(() => {
+    // Some mobile keyboards resize only the visual viewport.
+    const viewport = window.visualViewport
+    if (!viewport) return
+    const main = messageInput.current!.closest('main')!
+    const sync = () => {
+      if (viewport.scale === 1) {
+        main.style.setProperty('--visible-height', viewport.height + 'px')
+        main.toggleAttribute('data-compact', viewport.height < 510)
+        main.toggleAttribute('data-short', viewport.height < 320)
+      }
+    }
+    sync()
+    viewport.addEventListener('resize', sync)
+    return () => viewport.removeEventListener('resize', sync)
+  }, [])
+  const voice = useVoice(language, (text, signal) => send(text, signal))
+  useEffect(() => {
+    try {
+      localStorage.setItem('jessica.language', language)
+      localStorage.removeItem('jessica.tts')
+      localStorage.removeItem('jessica.piper')
+    } catch { /* Keep the language for this page only. */ }
+  }, [language])
+  const activeMotion = voice.playback ? 'talk' : voice.waiting ? 'think' : motion
   async function showSkills() {
     setPanel('Kỹ năng')
     setSkills([])
@@ -111,12 +160,12 @@ function App({ provider }: { provider: AIProvider }) {
     }
   }, [])
   useEffect(() => {
-    Object.assign(live.current, { motion, mood })
-  }, [motion, mood])
+    Object.assign(live.current, { motion: activeMotion, mood, playback: voice.playback })
+  }, [activeMotion, mood, voice.playback])
   useEffect(() => {
     const h = history.current!
     h.scrollTop = h.scrollHeight
-  }, [messages, typing, partial])
+  }, [messages, typing, partial, voice.waiting])
   function play(m: Motion, duration = 3200, emotion?: Mood) {
     clearTimeout(timer.current)
     setMotion(m)
@@ -130,11 +179,14 @@ function App({ provider }: { provider: AIProvider }) {
     setView(i)
     avatar.current?.frame(i)
   }
-  async function send(text: string) {
+  async function send(text: string, spoken?: AbortSignal) {
     text = text.trim()
-    if (!text || typing) return
+    if (!text || typing || (!spoken && voice.busy)) return
     const id = ++generation.current
-    setDraft('')
+    if (!spoken) {
+      voice.cancel()
+      setDraft('')
+    }
     setDeepReasoning(false)
     setMessages((ms) => [...ms, { me: true, text, time: clock() }])
     setPartial('')
@@ -143,26 +195,32 @@ function App({ provider }: { provider: AIProvider }) {
     try {
       const result = await provider.reply(
         text,
-        (delta) => {
+        spoken ? undefined : (delta) => {
           if (id !== generation.current) return
           answer += delta
           setPartial(answer)
         },
         deepReasoning ? 'high' : 'low',
+        language,
       )
-      if (id !== generation.current) return
-      setMessages((ms) => [
-        ...ms,
-        { me: false, text: result.message, time: clock(), files: result.files },
-      ])
-      if (result.motion !== 'idle' || result.mood !== 'neutral')
-        play(
-          result.motion,
-          Math.min(6000, 2100 + result.message.length * 26),
-          result.mood,
-        )
+      if (id !== generation.current || spoken?.aborted) return
+      function reveal() {
+        if (id !== generation.current) return
+        setMessages((ms) => [
+          ...ms,
+          { me: false, text: result.message, time: clock(), files: result.files },
+        ])
+        if (result.motion !== 'idle' || result.mood !== 'neutral')
+          play(
+            spoken && result.motion === 'talk' ? 'idle' : result.motion,
+            Math.min(6000, 2100 + result.message.length * 26),
+            result.mood,
+          )
+      }
+      if (spoken) return { message: result.message, reveal }
+      reveal()
     } catch (err) {
-      if (id === generation.current) {
+      if (id === generation.current && !spoken?.aborted) {
         setMessages((ms) => [
           ...ms,
           {
@@ -214,8 +272,8 @@ function App({ provider }: { provider: AIProvider }) {
           <div ref={stage} className="canvas" />
           <div className="badge">
             <i />
-            {motion !== 'idle'
-              ? motionLabels[motion]
+            {activeMotion !== 'idle'
+              ? motionLabels[activeMotion]
               : typing
                 ? 'Đang trả lời…'
                 : motionLabels.idle}
@@ -254,8 +312,18 @@ function App({ provider }: { provider: AIProvider }) {
           </nav>
           <section className="chat" aria-label="Trò chuyện với Jessica">
             <h2>
-              <MessageCircle />
-              Trò chuyện
+              <div className="language-switch" role="group" aria-label="Ngôn ngữ trò chuyện">
+                {(['vi', 'en'] as const).map(code => (
+                  <button key={code} lang={code} aria-pressed={language === code}
+                    disabled={typing || voice.busy}
+                    onClick={() => {
+                      setLanguage(code)
+                      if (messages.length === 1) setMessages(hello(code))
+                    }}>
+                    {code === 'vi' ? 'Tiếng Việt' : 'English'}
+                  </button>
+                ))}
+              </div>
               <div className="grow" />
               <span className="mock">
                 {provider === mock ? 'Mô phỏng' : 'Hermes · 04'}
@@ -265,9 +333,9 @@ function App({ provider }: { provider: AIProvider }) {
                   className="skillBtn"
                   onClick={showSkills}
                   title="Kỹ năng"
+                  aria-label="Kỹ năng"
                 >
                   <Sparkles />
-                  Kỹ năng
                 </button>
               )}
               <button
@@ -307,7 +375,7 @@ function App({ provider }: { provider: AIProvider }) {
                   </div>
                 </article>
               ))}
-              {typing && (
+              {(typing || voice.waiting) && (
                 <article>
                   <Logo />
                   {partial ? (
@@ -321,16 +389,23 @@ function App({ provider }: { provider: AIProvider }) {
                 </article>
               )}
             </div>
-            {messages.length === 1 && (
+            {messages.length === 1 && !voice.busy && (
               <div className="chips">
-                <button onClick={() => send('Chào Jessica!')}>
+                <button onClick={() => send(english ? 'Hi Jessica!' : 'Chào Jessica!')}>
                   <Hand />
-                  Chào Jessica!
+                  {english ? 'Hi Jessica!' : 'Chào Jessica!'}
                 </button>
-                <button onClick={() => send('Em làm được gì?')}>
+                <button onClick={() => send(english ? 'What can you do?' : 'Em làm được gì?')}>
                   <Sparkles />
-                  Em làm được gì?
+                  {english ? 'What can you do?' : 'Em làm được gì?'}
                 </button>
+              </div>
+            )}
+            {voice.note && (
+              <div className="voice-note" role="status">
+                {voice.note}
+                {voice.fallback && <button className="show-answer" onClick={voice.showAnswer}>Xem bằng chữ</button>}
+                <button onClick={voice.cancel} aria-label={voice.busy ? 'Hủy giọng nói' : 'Đóng thông báo'}><X /></button>
               </div>
             )}
             <form
@@ -339,9 +414,16 @@ function App({ provider }: { provider: AIProvider }) {
                 send(draft)
               }}
             >
-              <input
+              <textarea
+                rows={1}
+                enterKeyHint="send"
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+                  e.preventDefault()
+                  e.currentTarget.form?.requestSubmit()
+                }}
                 aria-label="Tin nhắn"
-                placeholder="Nhập tin nhắn..."
+                placeholder={english ? 'Type a message…' : 'Nhập tin nhắn...'}
                 ref={messageInput}
                 maxLength={4000}
                 value={draft}
@@ -357,12 +439,20 @@ function App({ provider }: { provider: AIProvider }) {
                     ? 'Lượt tiếp theo: suy luận cao'
                     : 'Bật suy luận cao cho lượt tiếp theo'
                 }
-                disabled={typing}
+                disabled={typing || voice.busy}
                 onClick={() => setDeepReasoning(!deepReasoning)}
               >
                 <Brain />
               </button>
-              <button aria-label="Gửi" disabled={typing}>
+              <button type="button" className="voice-mic"
+                aria-label={voice.recording ? 'Dừng và gửi' : 'Trò chuyện bằng giọng nói'}
+                title={voice.recording ? 'Dừng và gửi' : 'Nhận dạng trên server 04 · Tự gửi khi ngừng nói · Tối đa 60 giây'}
+                aria-pressed={voice.recording}
+                disabled={typing || (voice.busy && !voice.recording)}
+                onClick={voice.toggle}>
+                {voice.recording ? <Square fill="currentColor" /> : <Mic />}
+              </button>
+              <button aria-label="Gửi" disabled={typing || voice.busy}>
                 <SendHorizontal />
               </button>
             </form>
@@ -401,10 +491,10 @@ function App({ provider }: { provider: AIProvider }) {
                       onClick={() => {
                         setDraft(
                           (
-                            'Dùng kỹ năng ' +
+                            (english ? 'Use the skill ' : 'Dùng kỹ năng ') +
                             skill.name +
-                            ' để ' +
-                            draft.replace(/^Dùng kỹ năng [^ ]+ để /, '')
+                            (english ? ' to ' : ' để ') +
+                            draft.replace(/^(Dùng kỹ năng [^ ]+ để |Use the skill [^ ]+ to )/, '')
                           ).slice(0, 4000),
                         )
                         setPanel('')
@@ -419,6 +509,7 @@ function App({ provider }: { provider: AIProvider }) {
               </>
             ) : panel === 'Tài khoản' ? (
               <>
+                <VoicePicker language={language} busy={voice.busy || typing} />
                 <div className="userActions">
                   <button
                     className="upload"
@@ -439,10 +530,11 @@ function App({ provider }: { provider: AIProvider }) {
                   className="upload"
                   onClick={() => {
                     generation.current++
+                    voice.cancel()
                     provider.reset?.()
                     setDraft('')
                     setDeepReasoning(false)
-                    setMessages(hello())
+                    setMessages(hello(language))
                     setPartial('')
                     setTyping(false)
                     play('idle', 0, 'neutral')

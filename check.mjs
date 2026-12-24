@@ -3,11 +3,15 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 const server = await createServer({
+  configLoader: 'native',
   mode: 'test',
   server: { port: 0, host: '127.0.0.1' },
 })
 await server.listen()
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL || undefined,
+  args: ['--enable-unsafe-swiftshader'],
+})
 try {
   const page = await browser.newPage({ viewport: { width: 1360, height: 850 } })
   const errors = []

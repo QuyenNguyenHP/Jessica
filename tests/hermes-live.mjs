@@ -11,7 +11,7 @@ try {
   await p.locator('.loading').waitFor({ state: 'hidden', timeout: 60000 })
   await p.locator('canvas').first().waitFor()
   await p.getByText('Hermes · 04').waitFor()
-  await p.getByTitle('Kỹ năng').click()
+  await p.getByTitle('Kỹ năng', {exact:true}).click()
   await p.locator('.skillList button').first().waitFor()
   console.log('enabled', await p.locator('.skillList button').count())
   const input = p.getByLabel('Tin nhắn')

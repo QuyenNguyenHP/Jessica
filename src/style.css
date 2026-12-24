@@ -14,6 +14,7 @@ body {
   background: #0d0d14;
 }
 button,
+textarea,
 input {
   font: inherit;
   color: inherit;
@@ -414,11 +415,21 @@ form {
 form:focus-within {
   border-color: #9563ff;
 }
-form input {
+.chat textarea {
+  display: block;
+  width: 100%;
   min-width: 0;
   outline: 0;
-  flex: 1;
+  flex: 1 1 0;
+  resize: none;
+  line-height: 22px;
+  padding: 5px 0;
+  max-height: 98px;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
+textarea::placeholder,
 input::placeholder {
   color: #908fa1;
 }
@@ -473,17 +484,16 @@ label input {
 }
 @media (max-width: 780px) {
   .chat {
-    width: min(530px, calc(100% - 20px));
-    inset: auto 10px 8px auto;
-    height: 43%;
-    min-height: 228px;
+    inset: auto 8px 0;
+    width: auto;
+    height: var(--chat-height);
     background: linear-gradient(transparent, #100d22e8 35%);
   }
   .canvas {
-    bottom: max(43%, 228px);
+    bottom: var(--chat-height);
   }
   .stage nav {
-    bottom: max(43%, 228px);
+    bottom: var(--chat-height);
   }
   header {
     height: 63px;
@@ -641,4 +651,100 @@ label input {
 .chat-attachment svg {
   flex: none;
   width: 15px;
+}
+.chat form .voice-mic {
+  flex: 0 0 38px;
+  margin-right: 6px;
+  color: #d8caff;
+  background: #362956;
+}
+.chat form .voice-mic[aria-pressed='true'] {
+  background: #b92e50;
+  color: white;
+}
+.voice-note {
+  margin: 8px 18px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #dbcfff;
+  font-size: 12px;
+}
+.voice-note button { flex: 0 0 30px; height: 30px; }
+.voice-note svg { width: 16px; }
+.voice-note .show-answer { flex: none; width: auto; padding-inline: 8px; color: #cfbfff; text-decoration: underline; }
+.language-switch {
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  background: #100e20ab;
+  border: 1px solid #a388ff42;
+  border-radius: 12px;
+  flex: none;
+}
+.language-switch button {
+  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  color: #c7bfdc;
+  white-space: nowrap;
+}
+.language-switch button[aria-pressed="true"] {
+  background: #6842c7;
+  color: white;
+}
+.language-switch button:disabled { opacity: .85; }
+.chat h2 .skillBtn svg { display: block; }
+.chat h2 .skillBtn { width: 32px; flex: none; }
+.chat { container-type: inline-size; }
+@container (max-width: 395px) {
+  .chat h2 .mock { display: none; }
+  .language-switch button { padding-inline: 7px; font-size: 12px; }
+  .chat h2 { padding-inline: 6px; gap: 3px; }
+}
+article > div { min-width: 0; }
+.chat form { flex: none; }
+@media (max-width: 1000px), (pointer: coarse) {
+  .chat textarea, .authForm .credential input { font-size: 16px; }
+  main {
+    --header-height: 74px;
+    min-height: 0;
+    height: calc(var(--visible-height, 100dvh) - var(--header-height));
+  }
+  main.wide { height: var(--visible-height, 100dvh); }
+  .chat form {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding: 6px 8px;
+    margin: 6px 4px max(6px, env(safe-area-inset-bottom));
+  }
+  .chat textarea {
+    flex-basis: 100%;
+    line-height: 24px;
+    padding: 0 5px;
+    max-height: 96px;
+    margin-block: 4px 8px;
+  }
+  .chat:has(textarea:not(:placeholder-shown)) .chips { display: none; }
+  main[data-compact] .chat h2 { padding-block: 4px; }
+  main[data-compact] .chips { display: none; }
+  main[data-compact] textarea { max-height: 72px; }
+  main[data-compact] .chat form { margin-block: 3px; }
+}
+@media (max-width: 780px) {
+  main { --header-height: 63px; }
+  .stage {
+    --chat-height: max(43%, 278px);
+  }
+
+  main[data-compact] .stage { --chat-height: 100%; }
+  main[data-compact] .stage nav, main[data-compact] .badge, main[data-compact] .expand { display: none; }
+  main[data-compact] .chat { background: #100d22ed; }
+  main[data-compact] .canvas { bottom: 0; }
+}
+@media (max-width: 1000px), (pointer: coarse) {
+  header:has(+ main[data-short]) { display: none; }
+  main[data-short] { --header-height: 0px; padding-block: 0; }
+  main[data-short] .chat h2 { display: none; }
+  main[data-short] textarea { max-height: 48px; }
 }

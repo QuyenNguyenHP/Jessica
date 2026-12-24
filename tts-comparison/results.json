@@ -1,0 +1,171 @@
+{
+  "phrases": [
+    "Dạ, em đang nghe anh nói đây.",
+    "Hôm nay anh muốn em kiểm tra lịch làm việc hay đọc lại những ghi chú của cuộc họp sáng nay?",
+    "Em đã tổng hợp các việc cần làm trong tuần này. Sáng mai, anh có một cuộc họp lúc chín giờ. Sau đó, em sẽ nhắc anh kiểm tra bản thiết kế và chuẩn bị tài liệu cho buổi trao đổi với khách hàng vào chiều thứ sáu."
+  ],
+  "records": [
+    {
+      "engine": "piper",
+      "round": 1,
+      "phrase": 1,
+      "chars": 29,
+      "ms": 89,
+      "status": 200,
+      "bytes": 68652
+    },
+    {
+      "engine": "vbee",
+      "round": 1,
+      "phrase": 1,
+      "chars": 29,
+      "ms": 3475,
+      "status": 200,
+      "bytes": 36824
+    },
+    {
+      "engine": "piper",
+      "round": 1,
+      "phrase": 2,
+      "chars": 91,
+      "ms": 209,
+      "status": 200,
+      "bytes": 190508
+    },
+    {
+      "engine": "vbee",
+      "round": 1,
+      "phrase": 2,
+      "chars": 91,
+      "ms": 3107,
+      "status": 200,
+      "bytes": 77366
+    },
+    {
+      "engine": "piper",
+      "round": 1,
+      "phrase": 3,
+      "chars": 209,
+      "ms": 442,
+      "status": 200,
+      "bytes": 421932
+    },
+    {
+      "engine": "vbee",
+      "round": 1,
+      "phrase": 3,
+      "chars": 209,
+      "ms": 3172,
+      "status": 200,
+      "bytes": 184781
+    },
+    {
+      "engine": "vbee",
+      "round": 2,
+      "phrase": 1,
+      "chars": 29,
+      "ms": 3186,
+      "status": 200,
+      "bytes": 36824
+    },
+    {
+      "engine": "piper",
+      "round": 2,
+      "phrase": 1,
+      "chars": 29,
+      "ms": 86,
+      "status": 200,
+      "bytes": 70188
+    },
+    {
+      "engine": "vbee",
+      "round": 2,
+      "phrase": 2,
+      "chars": 91,
+      "ms": 3347,
+      "status": 200,
+      "bytes": 77366
+    },
+    {
+      "engine": "piper",
+      "round": 2,
+      "phrase": 2,
+      "chars": 91,
+      "ms": 194,
+      "status": 200,
+      "bytes": 189996
+    },
+    {
+      "engine": "vbee",
+      "round": 2,
+      "phrase": 3,
+      "chars": 209,
+      "ms": 3226,
+      "status": 200,
+      "bytes": 184781
+    },
+    {
+      "engine": "piper",
+      "round": 2,
+      "phrase": 3,
+      "chars": 209,
+      "ms": 467,
+      "status": 200,
+      "bytes": 425516
+    },
+    {
+      "engine": "piper",
+      "round": 3,
+      "phrase": 1,
+      "chars": 29,
+      "ms": 69,
+      "status": 200,
+      "bytes": 69676
+    },
+    {
+      "engine": "vbee",
+      "round": 3,
+      "phrase": 1,
+      "chars": 29,
+      "ms": 3098,
+      "status": 200,
+      "bytes": 36824
+    },
+    {
+      "engine": "piper",
+      "round": 3,
+      "phrase": 2,
+      "chars": 91,
+      "ms": 197,
+      "status": 200,
+      "bytes": 192044
+    },
+    {
+      "engine": "vbee",
+      "round": 3,
+      "phrase": 2,
+      "chars": 91,
+      "ms": 3189,
+      "status": 200,
+      "bytes": 77366
+    },
+    {
+      "engine": "piper",
+      "round": 3,
+      "phrase": 3,
+      "chars": 209,
+      "ms": 461,
+      "status": 200,
+      "bytes": 425004
+    },
+    {
+      "engine": "vbee",
+      "round": 3,
+      "phrase": 3,
+      "chars": 209,
+      "ms": 3194,
+      "status": 200,
+      "bytes": 184781
+    }
+  ]
+}

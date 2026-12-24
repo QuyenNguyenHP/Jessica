@@ -11,6 +11,7 @@ export const initial = {
   mood: 'neutral' as Mood,
   tracking: true,
   breathing: false,
+  playback: null as AnalyserNode | null,
 }
 
 export function mount(
@@ -124,12 +125,13 @@ export function mount(
   window.addEventListener('pointermove', move)
   const q = new T.Quaternion(),
     euler = new T.Euler()
+  const samples = new Float32Array(1024)
   renderer.setAnimationLoop((now) => {
     const dt = Math.min(0.08, (now - last) / 1000)
     last = now
     t += dt
     if (!v) return
-    const { motion, mood, tracking } = state
+    const { motion, mood, tracking, playback } = state
     if (prev !== motion) {
       prev = motion
       start = t
@@ -188,16 +190,33 @@ export function mount(
       )
     }
     const exp = v.expressionManager
-    function set(key: string, val: number) {
+    function set(key: string, val: number, speed = 14) {
       exp?.setValue(
         key,
-        T.MathUtils.lerp(exp.getValue(key) ?? 0, val, 1 - Math.exp(-dt * 14)),
+        T.MathUtils.lerp(exp.getValue(key) ?? 0, val, 1 - Math.exp(-dt * speed)),
       )
     }
     for (const expression of ['happy', 'sad', 'surprised', 'angry'])
-      set(expression, expression === mood ? 0.85 : 0)
-    set('aa', talk ? 0.15 + 0.48 * Math.abs(Math.sin(10 * t)) : 0)
-    set('oh', talk ? 0.22 * (1 + Math.sin(13 * t)) : 0)
+      set(expression, expression === mood ? (playback ? 0.3 : 0.85) : 0)
+    if (playback) {
+      // Follow the outgoing voice, including pauses. Brighter sounds widen the lips.
+      playback.getFloatTimeDomainData(samples)
+      let power = 0, change = 0
+      for (let i = 1; i < samples.length; i++) {
+        power += samples[i] ** 2
+        change += (samples[i] - samples[i - 1]) ** 2
+      }
+      const rms = Math.sqrt(power / samples.length)
+      const open = T.MathUtils.clamp((rms - 0.006) * 7, 0, 0.94)
+      const brightness = T.MathUtils.clamp(Math.sqrt(change / (power + 1e-8)) * 4, 0, 1)
+      set('aa', open * (0.55 + brightness * 0.1), 36)
+      set('oh', open * (1 - brightness) * 0.45, 36)
+      set('ee', open * brightness * 0.35, 36)
+    } else {
+      set('aa', talk ? 0.15 + 0.48 * Math.abs(Math.sin(10 * t)) : 0, talk ? 14 : 40)
+      set('oh', talk ? 0.22 * (1 + Math.sin(13 * t)) : 0, talk ? 14 : 40)
+      set('ee', 0, 40)
+    }
     v.update(dt)
     controls.update()
     renderer.render(scene, cam)

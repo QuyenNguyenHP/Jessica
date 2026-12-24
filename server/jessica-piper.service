@@ -1,0 +1,14 @@
+[Unit]
+Description=Jessica Vietnamese and English Piper TTS
+
+[Service]
+WorkingDirectory=%h/jessica-webui
+Environment=OPENBLAS_NUM_THREADS=1
+ExecStart=%h/.local/share/jessica-tts/venv/bin/python server/piper-worker.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target

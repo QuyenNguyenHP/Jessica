@@ -68,7 +68,7 @@ export function createAuth(
       })
     if (route !== 'login' && !valid)
       return send(401, { error: 'Phiên đã hết hạn. Vui lòng đăng nhập lại.' })
-    if (route === 'chat' || route === 'skills' || route === 'attachments')
+    if (['chat', 'skills', 'attachments', 'stt', 'tts'].includes(route))
       return token
     // Only the loopback tunnel handler enables secure mode.
     const ip = secure

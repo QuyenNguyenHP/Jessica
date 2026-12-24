@@ -6,10 +6,15 @@ Trợ lý anime 3D chạy trên trình duyệt hỗ trợ WebGL 2. Dùng Node.js
 
 ## Trải nghiệm
 
+Gõ phím và dùng mic trong cùng một cuộc trò chuyện. Với mic, Jessica hiện “Đang suy nghĩ…” cho đến khi bắt đầu phát tiếng. Nếu không phát được, chọn **Xem bằng chữ** để đọc câu trả lời.
+
 - Chọn Toàn thân, Bán thân hoặc Cận mặt. Kéo để xoay, cuộn hoặc chụm hai ngón để zoom. Nút mũi tên vòng đặt lại camera. Esc thoát chế độ mở rộng.
 - Khung chat nằm trên nền nhân vật. Yêu cầu trực tiếp như “Jessica, vẫy tay nhé” để thực hiện chuyển động hoặc biểu cảm theo quy tắc trong SOUL.md của profile Jessica.
-- Thử nhắn “Chào Jessica”, “Em làm được gì?”, “Anh hơi mệt”, “Cười lên” hoặc “Gật đầu”. Hermes trả lời từ profile jessica trên server 04. Chưa có giọng nói.
+- Thử nhắn “Chào Jessica”, “Em làm được gì?”, “Anh hơi mệt”, “Cười lên” hoặc “Gật đầu”. Hermes trả lời từ profile jessica trên server 04.
+- Trên [Jessica HTTPS](https://ai.dqtech.cloud/), bấm mic, cho phép thu âm rồi bấm nút vuông để gửi. Jessica tự gửi khi bạn ngừng nói hoặc sau 60 giây. Bấm × để hủy. Whisper Small nhận dạng tiếng Việt và tiếng Anh trên server 04. Jessica chuyển sang chế độ nói và cử động miệng theo tiếng đọc. Bấm × khi đang nghe để dừng phát.
 - Model mặc định nằm tại `public/jessica.vrm`. Thay file trong mã nguồn và build lại để cập nhật nhân vật.
+
+Chọn **Tiếng Việt** hoặc **English** ở đầu khung chat trước khi gửi. Hai ngôn ngữ dùng cùng lịch sử. Lựa chọn lưu trên trình duyệt. Mở **Tài khoản → Nghe thử** để nghe VAIS-1000 (tiếng Việt) hoặc Lessac (tiếng Anh Mỹ).
 
 ## Phát triển
 

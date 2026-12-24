@@ -1,0 +1,17 @@
+[Unit]
+Description=Jessica local Vietnamese and English transcription
+After=network.target
+
+[Service]
+WorkingDirectory=%h/jessica-webui
+Environment=JESSICA_MODEL=small
+Environment=HF_HUB_OFFLINE=1
+Environment=OPENBLAS_NUM_THREADS=1
+ExecStart=%h/.local/share/jessica-stt/venv/bin/python server/voice-worker.py
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

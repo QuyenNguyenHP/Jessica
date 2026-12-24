@@ -7,12 +7,14 @@ export interface Reply {
   motion: Motion
 }
 export type Reasoning = 'low' | 'high'
+export type Language = 'vi' | 'en'
 export interface AIProvider {
   reset?(): void
   reply(
     text: string,
     onDelta?: (text: string) => void,
     reasoning?: Reasoning,
+    language?: Language,
   ): Promise<Reply>
 }
 export const mock: AIProvider = {
@@ -69,18 +71,21 @@ export async function request(
   return r.json()
 }
 
-async function post(path: string, data: object, signal?: AbortSignal) {
+export async function post(path: string, data: object, signal?: AbortSignal, language: Language = 'vi') {
   const r = await fetch('/api/jessica/' + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Jessica': 'webui' },
-    body: JSON.stringify(data),
+    headers: { 'Content-Type': data instanceof Blob ? data.type : 'application/json',
+      'X-Jessica': 'webui', 'X-Jessica-Language': language },
+    body: data instanceof Blob ? data : JSON.stringify(data),
     signal,
   })
   if (r.status === 401 && path !== 'login' && path !== 'password')
     window.dispatchEvent(new Event('signedOut'))
   if (!r.ok) {
     const response = await r.json().catch(() => ({}))
-    throw new Error(response.error || 'Không thể kết nối Jessica.')
+    throw Object.assign(new Error(response.error || 'Không thể kết nối Jessica.'), {
+      code: response.code,
+    })
   }
   return r
 }
@@ -89,12 +94,14 @@ async function streamReply(
   text: string,
   signal: AbortSignal,
   reasoning: Reasoning,
+  language: Language,
   onDelta?: (text: string) => void,
 ) {
   const response = await post(
     'chat',
     { text, thread, stream: true, reasoning },
     signal,
+    language,
   )
   if (response.headers.get('content-type')?.includes('application/json'))
     return response.json() as Promise<{
@@ -138,19 +145,20 @@ async function streamReply(
 }
 export const listSkills = async (): Promise<Skill[]> =>
   (await request('skills', {})).skills
-let thread: string | undefined, pending: AbortController | undefined
+let thread: string | undefined
+let pending: AbortController | undefined
 export const hermes: AIProvider = {
   reset() {
     pending?.abort()
     thread = undefined
   },
-  async reply(text, onDelta, reasoning = 'low') {
+  async reply(text, onDelta, reasoning = 'low', language = 'vi') {
     const task = new AbortController()
     pending = task
     let buffer = ''
     let terminator = ''
     const prefixes = ['<jessica-avatar', 'MEDIA:']
-    const data = await streamReply(text, task.signal, reasoning, (delta) => {
+    const data = await streamReply(text, task.signal, reasoning, language, (delta) => {
       buffer += delta
       while (buffer) {
         if (terminator) {
